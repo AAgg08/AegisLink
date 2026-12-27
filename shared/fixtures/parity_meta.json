@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "disclosure": "All captures in this directory are deterministic synthetic physics-authentic replay logs generated locally for verification, benchmarking, and demo playback.",
+  "captures": [
+    {
+      "file": "dfw_approach_gdl90.bin",
+      "protocol": "gdl90",
+      "title": "DFW Terminal Approach (KDFW RWY 18R)",
+      "durationS": 90,
+      "frameCount": 405,
+      "bytes": 11454
+    },
+    {
+      "file": "vtol_patrol_mavlink.bin",
+      "protocol": "mavlink",
+      "title": "Autonomous VTOL Survey Patrol",
+      "durationS": 90,
+      "frameCount": 450,
+      "bytes": 19086
+    }
+  ],
+  "parityVectors": 148
+}
