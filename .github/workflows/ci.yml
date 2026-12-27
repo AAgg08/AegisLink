@@ -1,0 +1,48 @@
+name: AegisLink CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install Python daemon + test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "daemon[dev]"
+
+      - name: Install Web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Run pytest (engine, fuzz, capture, UDP loopback)
+        run: pytest -v daemon/tests
+
+      - name: Run Vitest (TS engine, attacks, fuzz, parity vectors)
+        working-directory: web
+        run: npm test
+
+      - name: Run cross-language Python ↔ TypeScript parity check
+        run: python scripts/run_parity.py
+
+      - name: Type-check and build static workbench
+        working-directory: web
+        run: npm run build

@@ -157,11 +157,9 @@ function applyFrameToRadar(
         }
         if (!attackMeta) {
           buf.lastOwnshipRaw = raw.slice();
-          if (!buf.replaySourceRaw || tsMs - buf.replaySourceTsMs > 30_000) {
-            if (!buf.replaySourceRaw) {
-              buf.replaySourceRaw = raw.slice();
-              buf.replaySourceTsMs = tsMs;
-            }
+          if (!buf.replaySourceRaw) {
+            buf.replaySourceRaw = raw.slice();
+            buf.replaySourceTsMs = tsMs;
           }
         }
       } else if (rawParsed.msgId === GDL90_MSG_OWNSHIP_GEO_ALT) {
@@ -249,6 +247,7 @@ function applyFrameToRadar(
   // Protected path (ONLY update track on PASS verdicts!)
   const d = verdict.decoded;
   if (verdict.verdict === "PASS") {
+    buf.lastCursorTsMs = Math.max(buf.lastCursorTsMs, tsMs);
     if (proto === "gdl90") {
       if (verdict.msgId === GDL90_MSG_OWNSHIP) {
         const pt: TrackPoint = {
@@ -270,7 +269,6 @@ function applyFrameToRadar(
         buf.lastAltM = pt.altFt * FT_TO_M;
         buf.lastHeadingDeg = pt.headingDeg;
         buf.lastSpeedMps = pt.speedKt * KT_TO_MPS;
-        buf.lastCursorTsMs = Math.max(buf.lastCursorTsMs, tsMs);
       } else if (verdict.msgId === GDL90_MSG_OWNSHIP_GEO_ALT) {
         buf.protScene.gnssAltFt = d.geoAltFt as number;
       } else if (verdict.msgId === GDL90_MSG_TRAFFIC) {
@@ -656,15 +654,26 @@ export const App: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  // Derive snapshot view from current tick
+  // Derive snapshot view from current tick with fresh scene refs so Canvas 2D repaints cleanly
   const snap = useMemo(() => {
     void renderTick;
     const b = buffersRef.current;
     const avgLat = b.latencyCount > 0 ? b.latencySum / b.latencyCount : 0;
     return {
       fw: b.fw,
-      rawScene: b.rawScene,
-      protScene: b.protScene,
+      rawScene: {
+        ...b.rawScene,
+        ownshipTrail: [...b.rawScene.ownshipTrail],
+        traffic: [...b.rawScene.traffic],
+        quarantined: [...b.rawScene.quarantined],
+      },
+      protScene: {
+        ...b.protScene,
+        ownshipTrail: [...b.protScene.ownshipTrail],
+        traffic: [...b.protScene.traffic],
+        quarantined: [...b.protScene.quarantined],
+        nisSamples: [...b.protScene.nisSamples],
+      },
       entries: b.entries,
       avgLat,
       lastNis: b.lastNis,

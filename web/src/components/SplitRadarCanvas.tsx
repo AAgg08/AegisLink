@@ -204,7 +204,7 @@ export const SplitRadarCanvas: React.FC<SplitRadarCanvasProps> = ({
         ctx.fillStyle = "#6F8399";
         ctx.fillText("KDFW 18R", rwyThrX - 54, rwyThrY + 12);
         ctx.fillText("18L", r18lX + 6, r18lY + 12);
-        ctx.fillText("LOC CRS 180°", rwyTopX + 8, Math.max(24, rwyTopY + 26));
+        ctx.fillText("LOC CRS 180°", rwyTopX - 80, Math.max(22, rwyTopY + 26));
       } else {
         // VTOL survey racetrack orbit corridor
         const [ocX, ocY] = projectToCanvas(
@@ -296,7 +296,14 @@ export const SplitRadarCanvas: React.FC<SplitRadarCanvasProps> = ({
           ctx.fill();
           ctx.fillStyle = "#FF6B85";
           ctx.font = 'bold 10px "IBM Plex Mono", monospace';
-          ctx.fillText(`TRAFFIC ALERT: ${tr.callsign}`, clampedX - 48, clampedY - 20);
+          const aLabel = `TRAFFIC ALERT: ${tr.callsign}`;
+          const aw = ctx.measureText(aLabel).width + 8;
+          const ax = Math.max(8, Math.min(w - aw - 8, clampedX - aw * 0.5));
+          const ay = Math.max(8, clampedY - 34);
+          ctx.fillStyle = "rgba(38, 12, 19, 0.9)";
+          ctx.fillRect(ax, ay, aw, 14);
+          ctx.fillStyle = "#FF6B85";
+          ctx.fillText(aLabel, ax + 4, ay + 10);
         } else {
           // Normal cooperative diamond
           ctx.save();
@@ -318,9 +325,67 @@ export const SplitRadarCanvas: React.FC<SplitRadarCanvasProps> = ({
         }
       }
 
-      // Draw quarantined markers on Protected scope
+      // Draw ownship chevron & label underneath quarantine pills so rule pills remain readable
+      if (scene.ownshipCurrent) {
+        const own = scene.ownshipCurrent;
+        const [ox, oy] = projectToCanvas(
+          own.lat,
+          own.lon,
+          scene.centerLat,
+          scene.centerLon,
+          pxPerKm,
+          cx,
+          cy
+        );
+        const cxO = Math.max(16, Math.min(w - 16, ox));
+        const cyO = Math.max(16, Math.min(h - 16, oy));
+
+        // Velocity vector
+        const vRad = ((own.headingDeg - 90) * Math.PI) / 180;
+        ctx.strokeStyle =
+          variant === "protected" ? "rgba(20, 217, 144, 0.6)" : "rgba(56, 189, 248, 0.6)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cxO, cyO);
+        ctx.lineTo(cxO + Math.cos(vRad) * 28, cyO + Math.sin(vRad) * 28);
+        ctx.stroke();
+
+        drawChevron(
+          ctx,
+          cxO,
+          cyO,
+          own.headingDeg,
+          8.5,
+          variant === "protected"
+            ? "#14D990"
+            : scene.hasAltAlert || scene.hasTrafficAlert
+              ? "#F59E0B"
+              : "#38BDF8"
+        );
+
+        const labelX = Math.max(10, Math.min(w - 120, cxO + 12));
+        const labelY = Math.max(20, Math.min(h - 12, cyO + 6));
+        ctx.fillStyle = "#E6EDF3";
+        ctx.font = 'bold 10px "IBM Plex Mono", monospace';
+        ctx.fillText(
+          scene.protocol === "gdl90" ? "N482TX" : "VTOL-01",
+          labelX,
+          labelY
+        );
+        ctx.fillStyle = "#8EA1B5";
+        ctx.font = '9.5px "IBM Plex Mono", monospace';
+        ctx.fillText(
+          `${Math.round(own.altFt)}ft · ${Math.round(own.speedKt)}kt`,
+          labelX,
+          labelY + 11
+        );
+      }
+
+      // Draw quarantined markers on Protected scope (stagger overlapping pills for crisp readability)
       if (variant === "protected") {
-        for (const qm of scene.quarantined) {
+        const placedPills: Array<{ x: number; y: number; w: number }> = [];
+        const uniqueMarkers = scene.quarantined.slice(-4);
+        for (const qm of uniqueMarkers) {
           const [qx, qy] = projectToCanvas(
             qm.lat,
             qm.lon,
@@ -371,76 +436,28 @@ export const SplitRadarCanvas: React.FC<SplitRadarCanvasProps> = ({
           ctx.lineTo(cxQ - 5, cyQ + 5);
           ctx.stroke();
 
-          // Rule tag pill
+          // Rule tag pill with vertical collision avoidance
           const tag = `QUARANTINED · ${qm.rule}`;
           ctx.font = 'bold 9px "IBM Plex Mono", monospace';
           const tw = ctx.measureText(tag).width + 8;
           const tx = Math.max(8, Math.min(w - tw - 8, cxQ - tw * 0.5));
-          const ty = Math.max(8, cyQ - 26);
-          ctx.fillStyle = "rgba(38, 12, 19, 0.92)";
+          let ty = Math.max(8, cyQ - 28);
+          for (let tries = 0; tries < 5; tries++) {
+            const overlaps = placedPills.some(
+              (p) => Math.abs(p.y - ty) < 16 && tx < p.x + p.w + 4 && tx + tw + 4 > p.x
+            );
+            if (!overlaps) break;
+            ty = Math.max(8, ty - 17);
+          }
+          placedPills.push({ x: tx, y: ty, w: tw });
+          ctx.fillStyle = "rgba(38, 12, 19, 0.96)";
           ctx.fillRect(tx, ty, tw, 14);
-          ctx.strokeStyle = "rgba(244, 63, 94, 0.75)";
+          ctx.strokeStyle = "rgba(244, 63, 94, 0.82)";
           ctx.lineWidth = 1;
           ctx.strokeRect(tx, ty, tw, 14);
           ctx.fillStyle = "#FF8499";
           ctx.fillText(tag, tx + 4, ty + 10);
         }
-      }
-
-      // Draw ownship chevron
-      if (scene.ownshipCurrent) {
-        const own = scene.ownshipCurrent;
-        const [ox, oy] = projectToCanvas(
-          own.lat,
-          own.lon,
-          scene.centerLat,
-          scene.centerLon,
-          pxPerKm,
-          cx,
-          cy
-        );
-        const cxO = Math.max(16, Math.min(w - 16, ox));
-        const cyO = Math.max(16, Math.min(h - 16, oy));
-
-        // Velocity vector
-        const vRad = ((own.headingDeg - 90) * Math.PI) / 180;
-        ctx.strokeStyle =
-          variant === "protected" ? "rgba(20, 217, 144, 0.6)" : "rgba(56, 189, 248, 0.6)";
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(cxO, cyO);
-        ctx.lineTo(cxO + Math.cos(vRad) * 28, cyO + Math.sin(vRad) * 28);
-        ctx.stroke();
-
-        drawChevron(
-          ctx,
-          cxO,
-          cyO,
-          own.headingDeg,
-          8.5,
-          variant === "protected"
-            ? "#14D990"
-            : scene.hasAltAlert || scene.hasTrafficAlert
-              ? "#F59E0B"
-              : "#38BDF8"
-        );
-
-        const labelX = Math.max(10, Math.min(w - 120, cxO + 12));
-        const labelY = Math.max(20, Math.min(h - 12, cyO - 4));
-        ctx.fillStyle = "#E6EDF3";
-        ctx.font = 'bold 10px "IBM Plex Mono", monospace';
-        ctx.fillText(
-          scene.protocol === "gdl90" ? "N482TX" : "VTOL-01",
-          labelX,
-          labelY
-        );
-        ctx.fillStyle = "#8EA1B5";
-        ctx.font = '9.5px "IBM Plex Mono", monospace';
-        ctx.fillText(
-          `${Math.round(own.altFt)}ft · ${Math.round(own.speedKt)}kt`,
-          labelX,
-          labelY + 11
-        );
       }
 
       // Corner Altitude Cross-Check indicator
