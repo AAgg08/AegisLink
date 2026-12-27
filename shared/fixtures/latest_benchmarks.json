@@ -1,0 +1,45 @@
+{
+  "pythonVersion": "3.12.16",
+  "nodeVersion": "v22.23.5",
+  "platform": "Linux x86_64",
+  "python": {
+    "dfw_approach_gdl90.bin": {
+      "samples": 8100,
+      "meanMs": 0.06679022074074073,
+      "p50Ms": 0.080767,
+      "p95Ms": 0.129708,
+      "p99Ms": 0.16775,
+      "maxMs": 2.53518,
+      "throughputFps": 14972.25175945585
+    },
+    "vtol_patrol_mavlink.bin": {
+      "samples": 9000,
+      "meanMs": 0.08040188233333333,
+      "p50Ms": 0.084803,
+      "p95Ms": 0.138389,
+      "p99Ms": 0.168172,
+      "maxMs": 0.504767,
+      "throughputFps": 12437.51975674102
+    }
+  },
+  "typescript": {
+    "dfw_approach_gdl90.bin": {
+      "samples": 8100,
+      "meanMs": 0.01603701604938243,
+      "p50Ms": 0.011102999999991425,
+      "p95Ms": 0.04132400000003145,
+      "p99Ms": 0.09061399999995956,
+      "maxMs": 0.6724100000000135,
+      "throughputFps": 62355.73980350971
+    },
+    "vtol_patrol_mavlink.bin": {
+      "samples": 9000,
+      "meanMs": 0.014381110888888151,
+      "p50Ms": 0.009883000000002085,
+      "p95Ms": 0.022651999999993677,
+      "p99Ms": 0.06935099999998329,
+      "maxMs": 1.2812079999999924,
+      "throughputFps": 69535.65741382814
+    }
+  }
+}
