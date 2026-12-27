@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Node / Web
+web/node_modules/
+web/dist/
+node_modules/
+*.tsbuildinfo
+
+# Local artifacts & QA scratch
+.DS_Store
+*.log
+tmp/
+qa-screenshots/*.tmp.png
